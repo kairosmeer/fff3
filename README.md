@@ -1,6 +1,18 @@
-# fff3
+<p align="center">
+  <img src="docs/icon.png" width="128" height="128" alt="fff3 icon">
+</p>
 
-fff3 controls Bluetooth LED strips with ELK-BLEDOM and MELK controllers, from an Android phone or a Mac. It changes colour live while you drag, and makes the strips follow the music, on the beat. It has no ads, no tracking and no internet access.
+<h1 align="center">fff3</h1>
+
+<p align="center">fff3 controls Bluetooth LED strips with ELK-BLEDOM and MELK controllers, from an Android phone or a Mac.</p>
+
+<p align="center">
+  <img src="https://badgen.net/badge/licence/MIT/blue" alt="Licence: MIT">
+  <img src="https://badgen.net/badge/Android/13%2B/green" alt="Android 13 or later">
+  <img src="https://badgen.net/badge/macOS/14%2B/grey" alt="macOS 14 or later">
+</p>
+
+fff3 changes colour live while you drag, and makes the strips follow the music, on the beat. It has no ads, no tracking and no internet access.
 
 It is for personal use and is not on Google Play or the Mac App Store.
 
