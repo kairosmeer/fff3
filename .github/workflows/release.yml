@@ -6,6 +6,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and publish to its release, for example v1.3.0. Leave empty to build an artifact only."
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -52,11 +57,13 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           REF_NAME: ${{ github.ref_name }}
+          DISPATCH_TAG: ${{ inputs.tag }}
           SHA: ${{ github.sha }}
         run: |
           case "$EVENT_NAME" in
             release) tag="$RELEASE_TAG" ;;
             push) tag="$REF_NAME" ;;
+            workflow_dispatch) tag="$DISPATCH_TAG" ;;
             *) tag="" ;;
           esac
           if [ -n "$tag" ]; then
@@ -121,11 +128,13 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           REF_NAME: ${{ github.ref_name }}
+          DISPATCH_TAG: ${{ inputs.tag }}
           SHA: ${{ github.sha }}
         run: |
           case "$EVENT_NAME" in
             release) tag="$RELEASE_TAG" ;;
             push) tag="$REF_NAME" ;;
+            workflow_dispatch) tag="$DISPATCH_TAG" ;;
             *) tag="" ;;
           esac
           if [ -n "$tag" ]; then
