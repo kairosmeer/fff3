@@ -72,11 +72,12 @@ jobs:
         env:
           FFF3_KEYSTORE_BASE64: ${{ secrets.FFF3_KEYSTORE_BASE64 }}
           FFF3_KEYSTORE_PASSWORD: ${{ secrets.FFF3_KEYSTORE_PASSWORD }}
+          FFF3_KEYSTORE_ALIAS: ${{ secrets.FFF3_KEYSTORE_ALIAS }}
         run: |
           if [ -n "$FFF3_KEYSTORE_BASE64" ] && [ -n "$FFF3_KEYSTORE_PASSWORD" ]; then
             keystore="$RUNNER_TEMP/fff3-release.jks"
             echo "$FFF3_KEYSTORE_BASE64" | base64 --decode > "$keystore"
-            echo "SIGNING_ARGS=-Pfff3.keystore=$keystore" >> "$GITHUB_ENV"
+            echo "SIGNING_ARGS=-Pfff3.keystore=$keystore -Pfff3.keyAlias=${FFF3_KEYSTORE_ALIAS:-fff3}" >> "$GITHUB_ENV"
             echo "Signed with the fff3 release key." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning::The fff3 signing secrets are not set. This APK is signed with a new debug key."
