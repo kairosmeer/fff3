@@ -28,6 +28,25 @@ value class Rgb(val packed: Int) {
             (red.coerceIn(0, 255) shl 16) or (green.coerceIn(0, 255) shl 8) or blue.coerceIn(0, 255),
         )
 
+        /**
+         * Parses `#RGB`, `#RRGGBB`, `RRGGBB`, or three decimal channels such as `255,106,0`.
+         * Channels may be separated by commas, semicolons, slashes or spaces. Returns null on bad input.
+         */
+        fun parse(input: String): Rgb? {
+            val text = input.trim().removePrefix("#").trim()
+            if (text.isEmpty()) return null
+            if (text.any { it == ',' || it == ';' || it == '/' || it.isWhitespace() }) {
+                val parts = text.split(Regex("[,;\\s/]+"))
+                if (parts.size != 3) return null
+                val channels = parts.map { it.toIntOrNull() ?: return null }
+                if (channels.any { it !in 0..255 }) return null
+                return of(channels[0], channels[1], channels[2])
+            }
+            if (text.length !in listOf(3, 6) || text.any { it.digitToIntOrNull(16) == null }) return null
+            val hex = if (text.length == 3) text.map { "$it$it" }.joinToString("") else text
+            return hex.toInt(16).let(::Rgb)
+        }
+
         /** [hue] in degrees (any value, wrapped), [saturation] and [value] in 0..1. */
         fun fromHsv(hue: Float, saturation: Float = 1f, value: Float = 1f): Rgb {
             val h = ((hue % 360f) + 360f) % 360f / 60f

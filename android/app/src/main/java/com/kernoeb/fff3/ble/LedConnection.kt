@@ -12,8 +12,10 @@ import android.content.Context
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import com.kernoeb.fff3.data.LedState
 import com.kernoeb.fff3.protocol.Command
 import com.kernoeb.fff3.protocol.LedFamily
+import com.kernoeb.fff3.protocol.TrionesEncoder
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
@@ -49,6 +51,7 @@ class LedConnection internal constructor(
     latency: WriteLatency? = null,
     queueWait: WriteLatency? = null,
     private val frameWrites: FrameWrites? = null,
+    private val savedState: () -> LedState? = { null },
 ) {
     private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]))
 
@@ -69,14 +72,17 @@ class LedConnection internal constructor(
     @Volatile
     private var pinned = false
 
+    /** Triones bakes brightness into colour frames and speed into mode frames. Guarded by [lock]. */
+    private val trionesEncoder = TrionesEncoder(savedState)
+
     /** Queues [command]. Returns false, and completes [done] with false, if this family cannot do it. */
     fun send(command: Command, done: CompletableDeferred<Boolean>? = null): Boolean {
-        val frames = family.encode(command)
-        if (frames.isEmpty()) {
-            done?.complete(false)
-            return false
-        }
         synchronized(lock) {
+            val frames = if (family == LedFamily.TRIONES) trionesEncoder.encode(command) else family.encode(command)
+            if (frames.isEmpty()) {
+                done?.complete(false)
+                return false
+            }
             queue.enqueue(command, frames, done)
             startLink()
             scheduleIdleStop()

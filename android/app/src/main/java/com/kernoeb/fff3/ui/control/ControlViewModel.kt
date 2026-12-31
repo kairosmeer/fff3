@@ -18,6 +18,8 @@ import com.kernoeb.fff3.protocol.Command
 import com.kernoeb.fff3.protocol.EffectInfo
 import com.kernoeb.fff3.protocol.LedFamily
 import com.kernoeb.fff3.protocol.Rgb
+import com.kernoeb.fff3.system.commandsFromOutside
+import com.kernoeb.fff3.ui.home.previewColour
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -81,6 +83,8 @@ data class ControlUiState(
     val power: Boolean? = null,
     val effectId: Int? = null,
     val micEnabled: Boolean? = null,
+    /** Saved colour favourites, shown on the open strip's Colour tab. */
+    val colourFavourites: List<Favourite> = emptyList(),
 ) {
     val connectedCount: Int get() = members.count { it.connection.isConnected }
 }
@@ -118,6 +122,7 @@ class ControlViewModel(
             power = last.power,
             effectId = last.effectId,
             micEnabled = last.micEnabled,
+            colourFavourites = colourFavourites(data.favourites),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ControlUiState())
 
@@ -174,6 +179,21 @@ class ControlViewModel(
         }
     }
 
+    /** Sends a saved look to the open strip or group, skipping members bound to another family. */
+    fun applyFavourite(favourite: Favourite) {
+        val data = repository.snapshot.value ?: return
+        val addresses = when (target) {
+            is ControlTarget.Device -> listOf(target.address)
+            is ControlTarget.Group -> data.groups.firstOrNull { it.id == target.id }?.memberAddresses.orEmpty()
+        }
+        val commands = favourite.commandsFromOutside()
+        for (address in addresses) {
+            val device = data.devices.firstOrNull { it.address == address } ?: continue
+            if (favourite.family != null && favourite.family != device.family) continue
+            controller.send(ControlTarget.Device(address), commands)
+        }
+    }
+
     private fun resolve(data: AppData): Pair<String, List<String>>? = when (target) {
         is ControlTarget.Device -> data.devices.firstOrNull { it.address == target.address }
             ?.let { it.displayName to listOf(it.address) }
@@ -181,6 +201,12 @@ class ControlViewModel(
             ?.let { it.name to it.memberAddresses }
     }
 }
+
+/** Favourites that set a static colour and no effect or scene, in the order they were saved. */
+internal fun colourFavourites(favourites: List<Favourite>): List<Favourite> =
+    favourites.filter { favourite ->
+        favourite.previewColour() != null && favourite.commands.none { it is Command.Effect || it is Command.Scene }
+    }
 
 /** The commands that bring a strip back to [state]: power on, then the effect or the colour, then brightness. */
 internal fun favouriteCommands(state: LedState): List<Command>? {

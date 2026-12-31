@@ -20,6 +20,10 @@ class LedFamilyTest {
         assertEquals(LedFamily.MELK_SCENE, LedFamily.detect("MELK-OC21"))
         assertEquals(LedFamily.MELK_SCENE, LedFamily.detect("MELK-OD"))
         assertEquals(LedFamily.MELK_SCENE, LedFamily.detect("MELK-OF"))
+        assertEquals(LedFamily.TRIONES, LedFamily.detect("Triones:A1"))
+        assertEquals(LedFamily.TRIONES, LedFamily.detect("Triones-FFFFF10000"))
+        assertEquals(LedFamily.TRIONES, LedFamily.detect("Dream~1A2B"))
+        assertEquals(LedFamily.TRIONES, LedFamily.detect("QLAMP-01"))
     }
 
     @Test
@@ -27,7 +31,6 @@ class LedFamilyTest {
         assertNull(LedFamily.detect(null))
         assertNull(LedFamily.detect(""))
         assertNull(LedFamily.detect("LEDDMX-00"))
-        assertNull(LedFamily.detect("Triones:A1"))
         assertNull(LedFamily.detect("elk-bledom"))
     }
 
@@ -43,6 +46,13 @@ class LedFamilyTest {
         assertFalse(LedFamily.DOM.supports(Command.PixelCount(100)))
         assertTrue(LedFamily.MELK.supports(Command.Effect(212)))
         assertFalse(LedFamily.MELK.supports(Command.Effect(213)))
+        assertTrue(LedFamily.TRIONES.supports(Command.Brightness(50)))
+        assertTrue(LedFamily.TRIONES.supports(Command.Effect(0x25)))
+        assertFalse(LedFamily.TRIONES.supports(Command.Effect(0x24)))
+        assertFalse(LedFamily.TRIONES.supports(Command.Schedule(ScheduleAction.TurnOn, 0, 0, emptySet())))
+        assertFalse(LedFamily.TRIONES.supports(Command.MicEnabled(true)))
+        assertFalse(LedFamily.TRIONES.supports(Command.WireOrder(ChannelOrder.RGB)))
+        assertFalse(LedFamily.TRIONES.supports(Command.PixelCount(100)))
     }
 
     @Test
@@ -54,5 +64,7 @@ class LedFamilyTest {
         assertEquals(33, MelkCatalog.scenes.size)
         assertEquals(4, DomCatalog.micModes.size)
         assertEquals(8, MelkCatalog.micModes.size)
+        assertEquals(20, TrionesCatalog.effects.size)
+        assertEquals((0x25..0x38).toList(), TrionesCatalog.effects.map { it.id })
     }
 }

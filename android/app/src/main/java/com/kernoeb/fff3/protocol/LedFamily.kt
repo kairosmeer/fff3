@@ -53,6 +53,17 @@ enum class LedFamily(
         micModes = MelkCatalog.micModes,
         hasWireOrder = true,
         hasPixelCount = true,
+    ),
+
+    /** HappyLighting / Triones / Consmart Bluetooth LED strips. */
+    TRIONES(
+        label = "Triones / HappyLighting",
+        protocol = TrionesProtocol,
+        effects = TrionesCatalog.effects,
+        scenes = emptyList(),
+        micModes = emptyList(),
+        hasWireOrder = false,
+        hasPixelCount = false,
     );
 
     val hasMic: Boolean get() = micModes.isNotEmpty()
@@ -75,9 +86,16 @@ enum class LedFamily(
 
     companion object {
 
+        /** Prefixes advertised by HappyLighting / Triones controllers, from BluetoothLeService.COMPANY_NAME. */
+        private val TRIONES_NAMES = Regex(
+            "^Triones-|^BRGlight|^Color\\+|^Triones\\+|^Dream-|^Light-|^Triones~|^Triones|^Color-" +
+                "|^QHM|^Flash|^LD-|^Dimmer|^Dream\\*|^Dream\\#|^Dream~|^Dream&|^Morimoto|^Thaillamp" +
+                "|^LXDZ|^Archaic|^GLOWDRIV|^RAMAND|^Dream=|^QLAMP",
+        )
+
         /**
          * Families are tried in a fixed order. Matching is "contains", case-sensitive.
-         * Returns null for names of families fff3 does not support (DMX, Triones, SP…) or no name.
+         * Returns null for names of families fff3 does not support (DMX, SP…) or no name.
          */
         fun detect(advertisedName: String?): LedFamily? {
             val name = advertisedName ?: return null
@@ -87,6 +105,7 @@ enum class LedFamily(
                 "MELK-O" in name -> MELK
                 "ELK-BLEDOB" in name -> DOB
                 "ELK-BLE" in name -> DOM
+                TRIONES_NAMES.containsMatchIn(name) -> TRIONES
                 else -> null
             }
         }

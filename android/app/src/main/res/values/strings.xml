@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">fff3</string>
+    <string name="app_name">fff3 Triones</string>
 
     <string name="action_back">Back</string>
     <string name="action_settings">Settings</string>
@@ -70,6 +70,14 @@
     <string name="control_favourite_name">Name</string>
     <string name="control_favourite_saved">Saved to favourites</string>
     <string name="control_favourite_nothing">Pick a colour or an effect first.</string>
+    <string name="control_custom_colour_label">Hex or RGB</string>
+    <string name="control_custom_colour_placeholder">#FF6A00 or 255,106,0</string>
+    <string name="control_custom_colour_apply">Apply</string>
+    <string name="control_custom_colour_save">Save</string>
+    <string name="control_custom_colour_invalid">Enter #RGB, #RRGGBB, or R,G,B (0–255)</string>
+    <string name="control_custom_colour_preview">Custom colour preview</string>
+    <string name="control_save_current_colour">Save current colour</string>
+    <string name="control_saved_colours">Saved colours</string>
 
 
     <string name="add_title">Add a strip</string>

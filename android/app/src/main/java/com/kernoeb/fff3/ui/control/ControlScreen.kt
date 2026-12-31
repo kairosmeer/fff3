@@ -6,17 +6,25 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -47,6 +55,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,6 +69,8 @@ import com.kernoeb.fff3.protocol.Command
 import com.kernoeb.fff3.protocol.Rgb
 import com.kernoeb.fff3.ui.appViewModel
 import com.kernoeb.fff3.ui.common.PowerChoice
+import com.kernoeb.fff3.ui.home.FavouriteSwatch
+import com.kernoeb.fff3.ui.home.previewColour
 import com.kernoeb.fff3.ui.theme.toColor
 import kotlinx.coroutines.launch
 
@@ -115,6 +129,15 @@ fun ControlScreen(target: ControlTarget, onBack: () -> Unit, onOpenMusic: (() ->
     }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
+    fun saveCurrentLook() {
+        val look = viewModel.currentLook()
+        if (look == null) {
+            scope.launch { snackbar.showSnackbar(context.getString(R.string.control_favourite_nothing)) }
+        } else {
+            favouriteDraft = look
+        }
+    }
+
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbar) },
@@ -133,14 +156,7 @@ fun ControlScreen(target: ControlTarget, onBack: () -> Unit, onOpenMusic: (() ->
                         }
                     }
                     if (state.loaded && state.exists) {
-                        IconButton(onClick = {
-                            val look = viewModel.currentLook()
-                            if (look == null) {
-                                scope.launch { snackbar.showSnackbar(context.getString(R.string.control_favourite_nothing)) }
-                            } else {
-                                favouriteDraft = look
-                            }
-                        }) {
+                        IconButton(onClick = { saveCurrentLook() }) {
                             Icon(painterResource(R.drawable.ic_star), stringResource(R.string.control_save_favourite))
                         }
                     }
@@ -209,6 +225,20 @@ fun ControlScreen(target: ControlTarget, onBack: () -> Unit, onOpenMusic: (() ->
                             viewModel.setColor(rgb)
                             scope.launch { wheel.animateTo(rgb) }
                         },
+                        onSaveCustom = { rgb ->
+                            viewModel.setColor(rgb)
+                            scope.launch { wheel.animateTo(rgb) }
+                            saveCurrentLook()
+                        },
+                        onSaveCurrent = ::saveCurrentLook,
+                        savedColours = state.colourFavourites,
+                        onApplyFavourite = { favourite ->
+                            viewModel.applyFavourite(favourite)
+                            favourite.previewColour()?.let { rgb -> scope.launch { wheel.animateTo(rgb) } }
+                            favourite.commands.filterIsInstance<Command.Brightness>().lastOrNull()?.let {
+                                brightness.value = it.percent.toFloat()
+                            }
+                        },
                     )
                     ControlMode.Effects -> EffectsSection(
                         effects = features.effects,
@@ -251,7 +281,15 @@ fun ControlScreen(target: ControlTarget, onBack: () -> Unit, onOpenMusic: (() ->
 }
 
 @Composable
-private fun ColourPage(wheel: ColorWheelState, onColor: (Rgb) -> Unit, onSwatch: (Rgb) -> Unit) {
+private fun ColourPage(
+    wheel: ColorWheelState,
+    onColor: (Rgb) -> Unit,
+    onSwatch: (Rgb) -> Unit,
+    onSaveCustom: (Rgb) -> Unit,
+    onSaveCurrent: () -> Unit,
+    savedColours: List<Favourite>,
+    onApplyFavourite: (Favourite) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             ColorWheel(
@@ -266,6 +304,55 @@ private fun ColourPage(wheel: ColorWheelState, onColor: (Rgb) -> Unit, onSwatch:
             )
         }
         SwatchRow(onPick = onSwatch)
+        SavedColoursRow(
+            favourites = savedColours,
+            onPick = onApplyFavourite,
+            modifier = Modifier.padding(horizontal = 24.dp),
+        )
+        CustomColourField(
+            onApply = onSwatch,
+            onSave = onSaveCustom,
+            modifier = Modifier.padding(horizontal = 24.dp),
+        )
+        OutlinedButton(onClick = onSaveCurrent, modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth()) {
+            Icon(painterResource(R.drawable.ic_star), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.control_save_current_colour))
+        }
+    }
+}
+
+@Composable
+private fun SavedColoursRow(
+    favourites: List<Favourite>,
+    onPick: (Favourite) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (favourites.isEmpty()) return
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.control_saved_colours), style = MaterialTheme.typography.titleMedium)
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            favourites.forEach { favourite ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clickable(role = Role.Button) { onPick(favourite) }
+                        .semantics { contentDescription = favourite.name },
+                ) {
+                    FavouriteSwatch(favourite, size = 48)
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        favourite.name,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
     }
 }
 

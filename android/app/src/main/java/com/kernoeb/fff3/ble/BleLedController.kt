@@ -142,7 +142,17 @@ class BleLedController(
         val existing = connections[device.address]
         if (existing != null && existing.family == device.family) return existing
         existing?.close()
-        val connection = LedConnection(device.address, device.family, appContext, environment, scope, writeLatency, queueWait, frameWrites)
+        val connection = LedConnection(
+            device.address,
+            device.family,
+            appContext,
+            environment,
+            scope,
+            writeLatency,
+            queueWait,
+            frameWrites,
+            savedState = { deviceStates.states.value[device.address] },
+        )
         if (sessions > 0) connection.setPinned(true)
         connections[device.address] = connection
         statesStale = true
