@@ -1,6 +1,6 @@
 # fff3 for Android
 
-The Android app of [fff3](../README.md): control your ELK-BLEDOM and MELK strips over Bluetooth, and make them follow the music. You need Android 13 or later.
+The Android app of [fff3](../README.md): control your ELK-BLEDOM, MELK and Triones strips over Bluetooth, and make them follow the music. You need Android 13 or later.
 
 ![The home screen with 2 strips, the colour wheel, and music sync locked on the beat](../docs/screenshots.png)
 

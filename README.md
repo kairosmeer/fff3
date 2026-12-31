@@ -4,7 +4,7 @@
 
 <h1 align="center">fff3</h1>
 
-<p align="center">fff3 controls Bluetooth LED strips with ELK-BLEDOM and MELK controllers, from an Android phone or a Mac.</p>
+<p align="center">fff3 controls Bluetooth LED strips with ELK-BLEDOM, MELK and Triones (HappyLighting) controllers, from an Android phone or a Mac.</p>
 
 <p align="center">
   <img src="https://badgen.net/badge/licence/MIT/blue" alt="Licence: MIT">
@@ -15,6 +15,8 @@
 fff3 changes colour live while you drag, and makes the strips follow the music, on the beat. It has no ads, no tracking and no internet access.
 
 It is for personal use and is not on Google Play or the Mac App Store.
+
+This repository is a fork of [kernoeb/fff3](https://github.com/kernoeb/fff3). It adds support for Triones and HappyLighting strips on Android. See [Triones and HappyLighting strips](#triones-and-happylighting-strips).
 
 | Android | Mac |
 |---|---|
@@ -57,6 +59,15 @@ Beat lock finds the tempo and keeps the lights on the beat, even in quiet parts 
 | Install | APK from the releases page | zip from the releases page |
 
 Each strip accepts only 1 Bluetooth connection at a time. While one app holds a strip, the other cannot reach it.
+
+## Triones and HappyLighting strips
+
+The Android app also controls Triones and HappyLighting strips. fff3 recognises them by their advertised name, which starts with `Triones`, `BRGlight`, `Color+`, `Color-`, `Dream-` or `Light-`.
+
+- Power, colour (the wheel, or a hex or RGB code), brightness, the 20 built-in effects with their speed, and saved colours were tested on a Triones strip.
+- These strips have no separate brightness command, so fff3 sets the brightness by scaling the colour.
+- Music sync, timers and the other per-strip options have not been tested on these strips.
+- The Mac app does not support these strips.
 
 ## Control from automation apps
 
